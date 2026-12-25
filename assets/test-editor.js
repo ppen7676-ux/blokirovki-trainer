@@ -10,6 +10,7 @@ function testEditor() {
       <button class="btn" type="submit">Добавить секцию</button></div>
       <p class="editor-status" role="status"></p>
     </form>
+    ${sectionTitles.size ? '<div class="tools"><button class="btn secondary" onclick="deleteMode()">Режим удаления</button></div>' : ''}
     <h2 class="editor-list-title">Секции</h2>
     <div class="grid">${[...sectionTitles].map(([id, title]) =>
       `<button class="topic" data-edit-section="${esc(id)}"><strong>${esc(title)}</strong>
@@ -28,6 +29,7 @@ function sectionEditor(id, message = '') {
       <p class="editor-status" role="status"></p>
     </form>
     <div class="tools"><button class="btn" onclick="questionEditor()">Добавить вопрос</button>
+      <button class="btn secondary" onclick="deleteMode(editorSection)">Режим удаления</button>
       ${entries.length ? `<button class="btn secondary" data-attempt="${esc(sectionAttempt(id))}">${attempts[sectionAttempt(id)] ? 'Продолжить тест' : 'Пройти тест'}</button>` : ''}</div>
     ${entries.length ? `<div class="test-editor-form"><label for="question-search">Поиск по вопросам и ответам</label>
       <input id="question-search" type="search"></div>
@@ -60,10 +62,90 @@ function questionEditor(index = null) {
       <div class="tools">
         <button class="btn" type="submit">Сохранить вопрос</button>
         <button class="btn secondary" type="button" onclick="sectionEditor(editorSection)">Отмена</button>
+        ${index !== null ? '<button class="btn secondary" type="button" onclick="deleteMode(editorSection, editorQuestion)">Удалить вопрос…</button>' : ''}
       </div>
       <p class="editor-status" role="status"></p>
     </form>`);
   document.getElementById('question-text').focus();
+}
+
+function deleteMode(section = null, selected = null) {
+  const entries = section === null ? [] : questionBank.get(section);
+  draw(`${section === null ? editorBack : '<button class="back" onclick="sectionEditor(editorSection)">← К вопросам</button>'}
+    <h1 class="title">Режим удаления</h1>
+    <form class="panel test-editor-form" id="delete-tests">
+      <h2>${section === null ? 'Все тесты по установке' : esc(sectionTitles.get(section))}</h2>
+      ${section === null ? '<p>Можно очистить все секции или выбрать одну.</p>' : ''}
+      ${entries.map(([question], index) => `<label class="delete-choice">
+        <input type="checkbox" name="position" value="${index}" ${index === selected ? 'checked' : ''}>
+        <span>${index + 1}. ${esc(question)}</span></label>`).join('')}
+      <div class="tools">
+        ${entries.length ? '<button class="btn secondary" value="selected">Удалить отмеченные</button><button class="btn secondary" value="questions">Очистить вопросы секции</button>' : ''}
+        <button class="btn secondary" value="${section === null ? 'all' : 'section'}">${section === null ? 'Удалить все тесты' : 'Удалить секцию целиком'}</button>
+      </div>
+      <p role="status"></p>
+    </form>
+    ${section === null ? `<div class="grid">${[...sectionTitles].map(([id, title]) =>
+      `<button class="topic" data-delete-section="${esc(id)}"><strong>${esc(title)}</strong><span>Выбрать вопросы →</span></button>`).join('')}</div>` : ''}`);
+  const form = document.getElementById('delete-tests');
+  form.onsubmit = event => {
+    event.preventDefault();
+    const mode = event.submitter?.value;
+    if (!['all','section','questions','selected'].includes(mode)) return;
+    const positions = new Set(new FormData(form).getAll('position').map(Number));
+    if (mode === 'selected' && !positions.size) {
+      form.querySelector('[role=status]').textContent = 'Отметь вопросы для удаления.';
+      return;
+    }
+    const target = mode === 'all' ? 'все тесты, секции и их прогресс' : mode === 'section'
+      ? 'секцию «' + sectionTitles.get(section) + '» со всеми вопросами' : mode === 'questions'
+      ? 'все вопросы этой секции' : 'отмеченные вопросы (' + positions.size + ')';
+    if (!confirm('Удалить ' + target + '? Попытки, содержащие удалённые вопросы, завершатся.')) return;
+    if (!removeTestData(mode, section, positions)) {
+      form.querySelector('[role=status]').textContent = 'Не удалось сохранить удаление.';
+      return;
+    }
+    if (mode === 'all' || mode === 'section') testEditor();
+    else sectionEditor(section, 'Вопросы удалены.');
+  };
+}
+
+function removeTestData(mode, section, positions) {
+  const sections = [];
+  const changes = Object.create(null);
+  const history = {};
+  const refs = new Map();
+  for (const [id, entries] of questionBank) {
+    if (mode === 'all' || (id === section && mode === 'section')) continue;
+    sections.push({id, title: sectionTitles.get(id)});
+    const kept = [];
+    entries.forEach((question, oldIndex) => {
+      if (id === section && (mode === 'questions' || positions.has(oldIndex))) return;
+      const oldRef = [id, oldIndex];
+      const newRef = [id, kept.length];
+      refs.set(String(oldRef), newRef);
+      if (own(testHistory, oldRef)) history[newRef] = testHistory[oldRef];
+      kept.push(question);
+    });
+    changes[id] = Object.fromEntries(kept.entries());
+  }
+  const remainingAttempts = {};
+  for (const [id, attempt] of Object.entries(attempts)) {
+    const list = attempt.list.map(ref => refs.get(String(ref)));
+    if (list.every(Boolean)) remainingAttempts[id] = {...attempt, list};
+  }
+  if (!writeLocal(testStorageKey, {sections, changedQuestions: changes, history, attempts: remainingAttempts})) return false;
+  sectionTitles.clear();
+  questionBank.clear();
+  for (const {id, title} of sections) {
+    sectionTitles.set(id, title);
+    questionBank.set(id, Object.values(changes[id]));
+  }
+  for (const [current, next] of [[attempts, remainingAttempts], [testHistory, history], [changedQuestions, changes]]) {
+    for (const key of Object.keys(current)) delete current[key];
+    Object.assign(current, next);
+  }
+  return true;
 }
 
 function saveSectionName(form, title, create) {
@@ -137,6 +219,11 @@ function saveEditedQuestion(form, values) {
 v.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
+  if (button.dataset.deleteSection !== undefined) {
+    editorSection = button.dataset.deleteSection;
+    deleteMode(editorSection);
+    return;
+  }
   if (button.dataset.editSection !== undefined) sectionEditor(button.dataset.editSection);
   if (button.dataset.editQuestion !== undefined) questionEditor(Number(button.dataset.editQuestion));
 });

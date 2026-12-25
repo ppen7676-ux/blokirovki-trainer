@@ -118,4 +118,9 @@ v.addEventListener('click', event => {
   const button = event.target.closest('button[data-attempt]');
   if (button) start(button.dataset.attempt);
 });
-home();
+function openTestLink() {
+  if (location.hash === '#tests') topics();
+  else home();
+}
+window.addEventListener('hashchange', openTestLink);
+openTestLink();

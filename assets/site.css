@@ -51,6 +51,8 @@ body {
 .editor-questions { display: grid; gap: 8px; }
 .editor-questions .topic { display: grid; justify-content: stretch; white-space: pre-line; overflow-wrap: anywhere; }
 .test-editor-form .tools { margin: 4px 0; }
+.test-editor-form .delete-choice { display: flex; align-items: baseline; gap: .75rem; font-weight: normal; }
+.test-editor-form .delete-choice input { flex: 0 0 auto; width: auto; }
 .account-button { padding: 10px 14px; border-radius: 12px; background: #e8e8e3; color: #171717; font-weight: 650; }
 .trainer-account { width: min(95vw, 560px); max-height: 90vh; overflow: auto; border: 1px solid #deded8; border-radius: 18px; padding: 20px; }
 .trainer-account::backdrop { background: rgb(24 23 19 / 60%); }
