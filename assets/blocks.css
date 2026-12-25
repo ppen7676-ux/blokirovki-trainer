@@ -118,7 +118,8 @@ body{--side:222px;padding-left:var(--side)}body.mini{--side:70px}
 #home .stat-icon,#home .soft-chip{background:#fff1b7;color:#232323}
 #home .stat,#home .panel{border-color:#e6e5de;box-shadow:none;min-width:0}
 #home .stat span,#home .stat small{color:#53534b}
-#home .dashboard-grid{display:grid;grid-template-columns:1.15fr 1fr}
+#home .dashboard-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+#home .mastery-panel,#home .trend-panel{grid-column:auto}
 #home .sections-panel{grid-column:1/-1}
 #home .activity-bar,#home .mini-progress>span{background:#ffc400}
 #home .today .activity-bar{background:#202020}
