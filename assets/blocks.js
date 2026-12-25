@@ -31,7 +31,7 @@ function updateStats(){document.getElementById("localInfo").hidden=!!cards.lengt
  const pct=active.length?Math.round(mastered.length/active.length*100):0;
  document.getElementById('masteryPercent').textContent=pct+'% освоено';document.getElementById('donutPct').textContent=pct+'%';document.getElementById('masteredCount').textContent=mastered.length;document.getElementById('learningCount').textContent=learning.length;document.getElementById('newCount').textContent=fresh.length;document.getElementById('excludedCount').textContent=excluded;
  const m=active.length?mastered.length/active.length*100:0,l=active.length?learning.length/active.length*100:0,n=active.length?fresh.length/active.length*100:0;
- document.getElementById('masteryDonut').style.background=`conic-gradient(#262626 0% ${m}%,#ffc400 ${m}% ${m+l}%,#aaa99f ${m+l}% ${m+l+n}%,#f4f4ef ${m+l+n}% 100%)`;
+ document.getElementById('masteryDonut').style.background=`conic-gradient(#284b39 0% ${m}%,#c18052 ${m}% ${m+l}%,#a7b29b ${m+l}% ${m+l+n}%,#e6e9dc ${m+l+n}% 100%)`;
  document.getElementById('masteryHint').textContent=active.length?`В обучение включено ${active.length} из ${cards.length} блокировок. Освоенной считается карточка после трёх успешных ответов подряд.`:'В «Моей базе» включи секцию или отдельные блокировки, чтобы начать отслеживать прогресс.';
 
  const dayNames=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'], today=new Date(), days=[];

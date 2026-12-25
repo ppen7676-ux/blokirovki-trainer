@@ -1,4 +1,4 @@
-const cacheName = 'blokirovki-trainer-design-v2';
+const cacheName = 'blokirovki-trainer-design-v3';
 const shell = ['./', './index.html', './blocks.html', './manifest.webmanifest',
   ...['account.js','storage.js','questions.js','test-state.js','index.js','test-editor.js',
     'card-data.js','blocks.js','site.css','index.css','blocks.css'].map(name => './assets/' + name)];
