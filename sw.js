@@ -1,7 +1,7 @@
-const cacheName = 'blokirovki-trainer-design-v3';
+const cacheName = 'blokirovki-trainer-design-v4';
 const shell = ['./', './index.html', './blocks.html', './manifest.webmanifest',
   ...['account.js','storage.js','questions.js','test-state.js','index.js','test-editor.js',
-    'card-data.js','blocks.js','site.css','index.css','blocks.css'].map(name => './assets/' + name)];
+    'card-data.js','blocks.js','site.css','index.css','blocks.css'].map(name => './assets/' + name + (name.endsWith('.css') ? '?v=sage-4' : ''))];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(shell)).then(() => self.skipWaiting()));
 });
