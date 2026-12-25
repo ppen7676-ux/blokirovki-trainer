@@ -320,23 +320,41 @@
       localStorage.removeItem(activeKey);
       location.reload();
     });
-    async function importData(source) {
+    async function importData(source, restore = false) {
       if (account) await sync();
       const rows = account ? await fetchRows() : new Map();
-      let copied = 0;
+      const entries = [];
       for (const [oldKey, kind] of kinds) {
         const value = source(kind, oldKey);
-        const valid = kind === 'tests' ? value && typeof value === 'object' && !Array.isArray(value) : Array.isArray(value);
-        const key = scope(account, kind);
-        if (!valid || rows.has(kind) || (account ? get(key) : get('trainer.guest.' + kind))) continue;
-        if (account) put(key, {value, revision: 0, dirty: true});
-        else put('trainer.guest.' + kind, value);
-        copied++;
+        if (value == null) continue;
+        const valid = kind === 'tests' ? Array.isArray(value.sections) && value.changedQuestions && typeof value.changedQuestions === 'object' : Array.isArray(value);
+        if (!valid) throw new Error('В файле неверный формат данных: ' + labels[kind]);
+        const key = account ? scope(account, kind) : 'trainer.guest.' + kind;
+        const previous = get(key);
+        if (!restore && (rows.has(kind) || previous)) continue;
+        entries.push({kind, key, previous, value});
       }
-      if (!copied) return report('Нет данных для переноса в пустые разделы. Существующие данные сохранены.');
+      if (!entries.length) return report('В файле нет данных для загрузки.');
+      const replaced = entries.filter(({kind, previous}) => previous || rows.has(kind));
+      if (restore && replaced.length && !confirm('Заменить данные из файла? Будут заменены: ' + replaced.map(({kind}) => labels[kind]).join(', ') + '.')) return;
+      const written = [];
+      try {
+        for (const {kind, key, previous, value} of entries) {
+          if (account) put(key, {value, revision: rows.get(kind)?.revision ?? 0, dirty: true});
+          else put(key, value);
+          written.push({key, previous});
+        }
+      } catch (error) {
+        for (const {key, previous} of written.reverse()) {
+          if (previous === null) localStorage.removeItem(key);
+          else put(key, previous);
+        }
+        throw error;
+      }
       if (!account) return location.reload();
       put('trainer.account.refresh.' + account, true);
       await sync();
+      if (!conflicts.size && entries.every(({key}) => !get(key)?.dirty)) location.reload();
     }
     node('[data-import]').onclick = () => execute(() => importData((kind, key) => get('trainer.guest.' + kind) ?? get(key)));
     node('[data-export]').onclick = () => execute(() => {
@@ -358,7 +376,13 @@
       const payload = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
       if (payload?.format !== 'trainer-backup' || payload.version !== 1) throw new Error('Выбери файл, скачанный через «Скачать все данные».');
       if (account && !session) throw new Error('Сначала войди в аккаунт.');
-      await importData(kind => payload.data?.[kind]);
+      await importData(kind => payload.data?.[kind], true);
+    });
+    document.addEventListener('click', event => {
+      const button = event.target.closest('[data-trainer-backup]');
+      if (!button) return;
+      if (!dialog.open) dialog.showModal();
+      node(button.dataset.trainerBackup === 'export' ? '[data-export]' : '[data-upload]').click();
     });
     render();
     restoreSession();

@@ -4,6 +4,10 @@ let editorQuestion = null;
 
 function testEditor() {
   draw(toTests + `<h1 class="title">Редактор тестов</h1>
+    <div class="tools">
+      <button class="btn secondary" type="button" data-trainer-backup="import">Импорт из JSON</button>
+      <button class="btn secondary" type="button" data-trainer-backup="export">Скачать общую копию</button>
+    </div>
     <form class="panel test-editor-form" id="new-test-section">
       <label for="new-section-name">Название новой секции</label>
       <div class="editor-actions"><input id="new-section-name" name="title" maxlength="100" required placeholder="Например, Секция 5200">
