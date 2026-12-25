@@ -5,15 +5,20 @@ const esc = value => String(value).replace(/[&<>"']/g, char => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
 }[char]));
 function draw(html){v.innerHTML=html;scrollTo(0,0)}
-function home(){draw(`<section class="hero"><small>Учебный центр</small><h1>Тренажёр<br>установки</h1><p>Выберите раздел для тренировки</p>
+function home(){draw(`<section class="hero welcome-hero">
+<div class="welcome-copy"><h1>Тренажёр<br>установки</h1><p>Повторяй блокировки и проверяй себя в тестах по установке.</p></div>
+<div class="plant-scene" aria-hidden="true">
+<span class="plant-spark">✦</span><span class="plant-spark plant-spark-small">✧</span>
+<span class="plant-helmet"></span>
 <svg viewBox="0 0 380 250" fill="none" aria-hidden="true">
-<circle cx="208" cy="127" r="101" stroke="#ffc400" stroke-width="36"/><circle cx="343" cy="32" r="17" fill="#171717"/>
-<g stroke="#191919" stroke-width="4" stroke-linejoin="round" fill="#f6f6f3">
+<circle class="plant-orbit" cx="208" cy="127" r="101" stroke="#f5bc80" stroke-width="33"/>
+<circle class="plant-dot" cx="343" cy="45" r="11" fill="#efb68a"/>
+<g class="plant-towers" stroke="#192e26" stroke-width="4" stroke-linejoin="round" fill="#f4f3df">
 <path d="M56 222V113a16 16 0 0 1 32 0v109M120 222V51a19 19 0 0 1 38 0v171M199 222V102a17 17 0 0 1 34 0v120M38 222h304"/>
 <path d="M47 132h50m-50 37h50m14-105h56m-56 34h56m-56 34h56m-56 37h56m23-50h52m-52 38h52M139 32V15h44v152h16M72 97V78h48M216 85V69h45v128" fill="none"/>
-<path d="M93 222v-34h71v34m90 0v-47a29 18 0 0 1 58 0v47zM254 178h58M21 222h7"/><path d="M65 143h14m-14 8h14m64-41h-10m10 9h-10M208 137h16M265 189h36"/></g><circle cx="38" cy="48" r="9" fill="#ffc400"/></svg></section>
-<div class="grid"><a class="tile" href="blocks.html"><div class="row"><small>Карточки</small><span class="arrow">↗</span></div><h2>Блокировки</h2><p>Причины, действия и повторение по графику</p></a>
-<button class="tile dark" onclick="topics()"><div class="row"><small>Проверка знаний</small><span class="arrow">↗</span></div><h2>Тесты по установке</h2><p>${questionBank.size} разделов · ${allQuestions().length} вопросов</p></button></div>`)}
+<path d="M93 222v-34h71v34m90 0v-47a29 18 0 0 1 58 0v47zM254 178h58M21 222h7"/><path d="M65 143h14m-14 8h14m64-41h-10m10 9h-10M208 137h16M265 189h36"/></g><circle cx="38" cy="48" r="6" fill="#c6d9a2"/></svg></div></section>
+<div class="grid welcome-cards"><a class="tile" href="blocks.html"><span class="arrow" aria-hidden="true">↗</span><div><h2>Блокировки</h2><p>Причины, действия и повторение по графику</p></div></a>
+<button class="tile dark" onclick="topics()"><span class="arrow" aria-hidden="true">↗</span><div><h2>Тесты по установке</h2><p>${questionBank.size ? `${questionBank.size} разделов · ${allQuestions().length} вопросов` : 'Добавляй вопросы и тренируйся по секциям'}</p></div></button></div>`)}
 const back = '<button class="back" onclick="home()">← Главное меню</button>';
 const toTests = '<button class="back" onclick="topics()">← К разделам</button>';
 const hasMistakes = () => Object.values(testHistory).includes(false);

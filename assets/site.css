@@ -121,3 +121,70 @@ dialog.modal::backdrop { background: rgb(24 23 19 / 60%); }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   .landing .tile:hover { transform: none; }
 }
+
+body { background: #f5f4e9; }
+.landing { color: #23392d; }
+.landing .account-button { background: #e7ebdc; color: #21382b; }
+.landing .hero.welcome-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .92fr);
+  align-items: center;
+  padding: clamp(24px, 5vw, 56px);
+  margin: 16px 0;
+  border: 0;
+  border-radius: 32px;
+  background: linear-gradient(130deg, #213e31, #3e634d);
+  color: #fbf5dc;
+}
+.welcome-copy { position: relative; z-index: 1; }
+.landing .welcome-hero h1 { font-size: clamp(2.4rem, 6vw, 5.2rem); margin: 0 0 14px; }
+.welcome-copy p { color: #e4edda; max-width: 33ch; line-height: 1.55; }
+.plant-scene { position: relative; width: 100%; aspect-ratio: 38 / 25; }
+.landing .plant-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 1; }
+.plant-towers { animation: tower-arrival 4.6s ease both; }
+.plant-orbit { transform-origin: 55% 51%; animation: orbit-pulse 4.3s ease both; }
+.plant-dot { animation: tower-arrival 4.6s ease .18s both; }
+.plant-spark { position: absolute; z-index: 1; left: 18%; top: 17%; color: #f8d3a6; font-size: clamp(20px, 3vw, 42px); animation: tower-arrival 4.6s ease .14s both; }
+.plant-spark-small { left: auto; right: 7%; top: 52%; font-size: 24px; color: #cedda8; }
+.plant-helmet {
+  position: absolute; z-index: 1; left: 3%; bottom: 12%;
+  width: 13%; aspect-ratio: 1.55; border-radius: 80% 80% 26% 26%;
+  background: linear-gradient(90deg, #ebb36e 42%, #ffcf91 43% 63%, #ebb36e 64%);
+  transform: rotate(-14deg);
+  box-shadow: 0 4px 10px #162b233e;
+}
+.plant-helmet::after {
+  content: ''; position: absolute; inset: auto -12% 0; height: 25%;
+  background: #f8c58a; border-radius: 999px;
+}
+@keyframes tower-arrival {
+  0% { transform: translateY(11px); opacity: .65; }
+  38% { transform: translateY(-7px); opacity: 1; }
+  73% { transform: translateY(2px); }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes orbit-pulse {
+  0%, 100% { transform: scale(1); }
+  48% { transform: scale(.91); }
+}
+.landing .welcome-cards .tile {
+  background: #dce8cf; color: #21382b; border-radius: 26px; min-height: 176px;
+  box-shadow: 0 9px 22px #31473413;
+}
+.landing .welcome-cards .tile.dark { background: #f5d0ac; color: #432d20; }
+.landing .welcome-cards .tile p { color: inherit; margin: 0; }
+.landing .welcome-cards .tile h2 { margin: 8px 0; }
+.landing .welcome-cards .arrow {
+  align-self: flex-end; color: inherit; background: #ffffff99; transition: transform .18s ease;
+}
+.landing .welcome-cards .tile:hover .arrow { transform: translate(2px, -2px); }
+@media (max-width: 620px) {
+  .landing .hero.welcome-hero { grid-template-columns: 1fr; border-radius: 24px; padding: 22px; }
+  .landing .welcome-hero h1 { font-size: clamp(2.25rem, 10vw, 3.35rem); }
+  .plant-scene { width: min(100%, 300px); justify-self: center; margin-top: 5px; }
+  .plant-spark-small { display: none; }
+  .landing .welcome-cards .tile { min-height: 128px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plant-towers, .plant-orbit, .plant-dot, .plant-spark { animation: none !important; }
+}
