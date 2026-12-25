@@ -20,7 +20,7 @@ const hasMistakes = () => Object.values(testHistory).includes(false);
 
 function topics() {
   const history = Object.values(testHistory);
-  draw(back + `<h1 class="title">Тесты по установке</h1>
+  draw(back + ` <a class="back" href="blocks.html">К блокировкам →</a><h1 class="title">Тесты по установке</h1>
     <p>Отвечено ${history.length} из ${allQuestions().length} · Верно с последней попытки — ${history.filter(Boolean).length}</p>
     <div class="tools">
       ${allQuestions().length ? `<button class="btn" data-attempt="random">${attempts.random ? 'Продолжить случайный тест' : 'Случайные вопросы'}</button>` : '<p>Создай секцию и добавь первый вопрос в редакторе.</p>'}

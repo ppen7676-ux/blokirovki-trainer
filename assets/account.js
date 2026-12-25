@@ -2,6 +2,7 @@
   const activeKey = 'trainer.supabase.account';
   const kinds = new Map([['practice.pp.1', 'tests'], ['blockTrainer_v1', 'cards'], ['blockTrainer_v1_excludedSections', 'sections']]);
   const labels = {tests: 'Тесты и вопросы', cards: 'Карточки', sections: 'Настройки карточек'};
+  const emptyData = {tests: {sections: [], changedQuestions: {}, history: {}, attempts: {}}, cards: [], sections: []};
   const scope = (account, kind) => 'trainer.account.' + account + '.' + kind;
   const parse = key => JSON.parse(localStorage.getItem(key) ?? 'null');
   const put = (key, value) => localStorage.setItem(key, JSON.stringify(value));
@@ -241,9 +242,12 @@
     if (badge) badge.textContent = refresh ? 'Аккаунт · новые данные' : conflicts.size ? 'Аккаунт · конфликт' : account ? 'Мой аккаунт' : 'Аккаунт';
     document.querySelectorAll('#view, .app .view, #editModal').forEach(element => { element.inert = refresh; });
     if (!dialog) return;
+    const backupMode = dialog.dataset.mode === 'backup';
+    dialog.querySelector('#trainer-account-title').textContent = backupMode ? 'Синхронизация' : 'Аккаунт Supabase';
+    dialog.querySelector('[data-portable]').hidden = !backupMode;
     dialog.querySelector('[role=status]').textContent = status;
-    dialog.querySelector('[data-auth]').hidden = !enabled || !config || Boolean(session);
-    dialog.querySelector('[data-tools]').hidden = !account || !session;
+    dialog.querySelector('[data-auth]').hidden = backupMode || !enabled || !config || Boolean(session);
+    dialog.querySelector('[data-tools]').hidden = backupMode || !account || !session;
     dialog.querySelector('[data-refresh]').hidden = !refresh;
     dialog.querySelector('[data-email]').textContent = session?.user.email ?? '';
     const list = dialog.querySelector('[data-conflicts]');
@@ -294,12 +298,21 @@
       <div class="tools" data-portable>
         <button class="btn secondary" type="button" data-export>Скачать все данные</button>
         <button class="btn secondary" type="button" data-upload>Перенести данные из файла</button>
+        <button class="btn secondary" type="button" data-clear>Очистить все данные</button>
         <input type="file" accept=".json,application/json" data-file hidden>
       </div>
 `;
     document.body.append(dialog);
     const node = selector => dialog.querySelector(selector);
+    function openBackup() {
+      dialog.dataset.mode = 'backup';
+      render();
+      if (!dialog.open) dialog.showModal();
+    }
+    const backupButton = document.getElementById('trainer-sync-button');
+    if (backupButton) backupButton.onclick = openBackup;
     document.getElementById('trainer-account-button').onclick = () => {
+      dialog.dataset.mode = 'account';
       if (!enabled) report('Для входа открой сайт по HTTP или HTTPS. Страницы, открытые как файлы, работают локально.');
       render();
       dialog.showModal();
@@ -320,7 +333,7 @@
       localStorage.removeItem(activeKey);
       location.reload();
     });
-    async function importData(source, restore = false) {
+    async function importData(source, restore = false, clearing = false) {
       if (account) await sync();
       const rows = account ? await fetchRows() : new Map();
       const entries = [];
@@ -336,7 +349,7 @@
       }
       if (!entries.length) return report('В файле нет данных для загрузки.');
       const replaced = entries.filter(({kind, previous}) => previous || rows.has(kind));
-      if (restore && replaced.length && !confirm('Заменить данные из файла? Будут заменены: ' + replaced.map(({kind}) => labels[kind]).join(', ') + '.')) return;
+      if (restore && !clearing && replaced.length && !confirm('Заменить текущие данные копией из файла? Будут заменены: ' + replaced.map(({kind}) => labels[kind]).join(', ') + '.')) return;
       const written = [];
       try {
         for (const {kind, key, previous, value} of entries) {
@@ -357,9 +370,20 @@
       if (!conflicts.size && entries.every(({key}) => !get(key)?.dirty)) location.reload();
     }
     node('[data-import]').onclick = () => execute(() => importData((kind, key) => get('trainer.guest.' + kind) ?? get(key)));
-    node('[data-export]').onclick = () => execute(() => {
+    node('[data-clear]').onclick = () => execute(async () => {
+      if (account && !session) throw new Error('Войди через «Аккаунт», чтобы очистить данные аккаунта.');
+      const where = account ? 'в аккаунте и на синхронизированных устройствах' : 'в этом браузере';
+      if (!confirm('Удалить все тесты, карточки и прогресс ' + where + '?')) return;
+      await importData(kind => emptyData[kind], true, true);
+    });
+    node('[data-export]').onclick = () => execute(async () => {
+      interacted = true;
+      if (account && !session) throw new Error('Войди через «Аккаунт», чтобы скачать полную копию.');
+      const rows = account ? await fetchRows() : new Map();
       const data = Object.fromEntries([...kinds].map(([key, kind]) =>
-        [kind, account ? get(scope(account, kind))?.value ?? null : get('trainer.guest.' + kind)]));
+        [kind, account
+          ? (get(scope(account, kind))?.dirty ? get(scope(account, kind)).value : rows.get(kind)?.payload ?? emptyData[kind])
+          : get('trainer.guest.' + kind) ?? get(key) ?? emptyData[kind]]));
       const url = URL.createObjectURL(new Blob([JSON.stringify({format: 'trainer-backup', version: 1, data}, null, 2)], {type: 'application/json'}));
       const link = document.createElement('a');
       link.href = url;
@@ -374,14 +398,17 @@
       input.value = '';
       if (!file) return;
       const payload = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
-      if (payload?.format !== 'trainer-backup' || payload.version !== 1) throw new Error('Выбери файл, скачанный через «Скачать все данные».');
       if (account && !session) throw new Error('Сначала войди в аккаунт.');
-      await importData(kind => payload.data?.[kind], true);
+      if (payload?.format === 'trainer-backup' && payload.version === 1) {
+        await importData(kind => payload.data?.[kind], true);
+      } else if (Array.isArray(payload) || Array.isArray(payload?.cards)) {
+        await importData(kind => kind === 'cards' ? (payload.cards ?? payload) : kind === 'sections' ? (payload.excludedSections ?? []) : null, true);
+      } else throw new Error('Выбери общую копию или резервную копию блокировок в JSON.');
     });
     document.addEventListener('click', event => {
       const button = event.target.closest('[data-trainer-backup]');
       if (!button) return;
-      if (!dialog.open) dialog.showModal();
+      openBackup();
       node(button.dataset.trainerBackup === 'export' ? '[data-export]' : '[data-upload]').click();
     });
     render();
